@@ -1,5 +1,11 @@
-const CACHE_NAME = 'gharelu-khata-v1';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'gharelu-khata-v2';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -18,11 +24,10 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Always go to network for Google Apps Script API calls
   if (event.request.url.includes('script.google.com')) {
     return;
   }
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    caches.match(event.request).then((cached) => cached || fetch(event.request))
   );
 });
