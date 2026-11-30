@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#006a64" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Gharelu Khata" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Gharelu Khata (घरेलू खाता)</title>
+  <style>
+    :root {
+      --primary: #006a64;
+      --primary-dark: #004d48;
+      --primary-soft: #e6f4f1;
+      --amber: #d97706;
+      --danger: #dc2626;
+      --bg: #f3f6f5;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 48px; }
+
+    /* One-Time Login Screen */
+    #loginScreen {
+      min-height: 100vh; display: flex; flex-direction: column;
+      justify-content: center; align-items: center; padding: 20px;
+      background: linear-gradient(160deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+    }
+    .login-box {
+      background: white; color: var(--text); width: 100%; max-width: 400px;
+      border-radius: 16px; padding: 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    .login-box h2 { margin: 0 0 4px; color: var(--primary-dark); }
+    .login-box p { margin: 0 0 18px; font-size: 0.9rem; color: var(--muted); }
+    .user-btn {
+      width: 100%; text-align: left; padding: 14px 16px; margin-bottom: 10px;
+      border: 2px solid var(--border); border-radius: 12px; background: #fff;
+      font-size: 1.05rem; font-weight: 600; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      transition: all 0.15s;
+    }
+    .user-btn:hover, .user-btn:active {
+      border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark);
+    }
+
+    /* Install Button Styles */
+    .install-btn-header {
+      background: #ffffff; color: var(--primary-dark); border: none;
+      padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;
+      font-weight: 700; cursor: pointer; display: none; align-items: center; gap: 4px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .install-btn-login {
+      width: 100%; margin-top: 8px; padding: 11px;
+      background: var(--primary-soft); color: var(--primary-dark);
+      border: 1px dashed var(--primary); border-radius: 10px;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer; display: none;
+    }
+
+    /* Main App */
+    header {
+      background: var(--primary); color: white; padding: 14px 16px;
+      display: flex; justify-content: space-between; align-items: center;
+      position: sticky; top: 0; z-index: 10; gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 1.08rem; }
+    .header-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .user-pill {
+      background: rgba(255,255,255,0.18); border: 1px solid rgba(255,255,255,0.35);
+      color: white; padding: 4px 10px; border-radius: 99px; font-size: 0.76rem;
+      cursor: pointer; margin-top: 4px; display: inline-block;
+    }
+    input[type="month"] {
+      padding: 5px 8px; border-radius: 8px; border: none; font-weight: 600;
+      color: var(--primary-dark); font-size: 0.82rem;
+    }
+    .container { max-width: 640px; margin: 14px auto; padding: 0 12px; }
+
+    /* 3 Tabs */
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      margin-bottom: 14px; background: #e2e8f0; padding: 4px; border-radius: 12px;
+    }
+    .tab {
+      padding: 10px 6px; border: none; border-radius: 9px; background: transparent;
+      font-weight: 600; font-size: 0.84rem; color: #334155; cursor: pointer;
+    }
+    .tab.active { background: var(--primary); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.12); }
+
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .card h3 { margin: 0 0 12px; font-size: 1rem; color: var(--primary-dark); }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin: 10px 0 4px; color: #374151; }
+    input, select {
+      width: 100%; padding: 10px; border: 1px solid #d1d5db;
+      border-radius: 9px; font-size: 0.95rem; background: #fff;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button.primary {
+      width: 100%; margin-top: 14px; padding: 12px; background: var(--primary);
+      color: white; border: none; border-radius: 10px; font-size: 1rem;
+      font-weight: 600; cursor: pointer;
+    }
+    button.secondary {
+      padding: 8px 12px; background: var(--primary-soft); color: var(--primary-dark);
+      border: 1px solid #b2dfdb; border-radius: 8px; font-weight: 600; cursor: pointer;
+    }
+
+    /* Metrics & Progress */
+    .metric-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .metric { background: var(--primary-soft); padding: 10px 6px; border-radius: 10px; }
+    .metric span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .metric strong { font-size: 1.02rem; color: var(--primary-dark); }
+    .bar-bg { height: 12px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin: 12px 0 6px; }
+    .bar-fill { height: 100%; background: var(--primary); transition: width 0.3s; }
+
+    /* Report Rows */
+    .row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+    }
+    .row:last-child { border-bottom: none; }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 99px;
+      font-size: 0.72rem; background: var(--primary-soft); color: var(--primary-dark); font-weight: 600;
+    }
+    #statusBanner {
+      text-align: center; font-size: 0.82rem; color: var(--primary-dark);
+      background: var(--primary-soft); padding: 8px; border-radius: 8px;
+      margin-bottom: 10px; display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ONE-TIME LOGIN PAGE -->
+  <div id="loginScreen" style="display:none;">
+    <div class="login-box">
+      <h2>Gharelu Khata (घरेलू खाता)</h2>
+      <p>Select User (One-time setup) • अपना नाम चुनें</p>
+      <button class="user-btn" onclick="selectUser('Rajani Kant')">
+        <span>a) Rajani Kant</span><span>→</span>
+      </button>
+      <button class="user-btn" onclick="selectUser('Shikha Tiwary')">
+        <span>b) Shikha Tiwary</span><span>→</span>
+      </button>
+      <button class="user-btn" onclick="selectUser('Saroj Kumari')">
+        <span>c) Saroj Kumari</span><span>→</span>
+      </button>
+      <button id="installBtnLogin" class="install-btn-login" onclick="triggerInstall()">
+        📲 Install App on Home Screen • ऐप इंस्टॉल करें
+      </button>
+    </div>
+  </div>
+
+  <!-- AFTER LOGIN APP -->
+  <div id="appScreen" style="display:none;">
+    <header>
+      <div>
+        <h1>Gharelu Khata (घरेलू खाता)</h1>
+        <span class="user-pill" onclick="switchUser()" title="Tap to change user">
+          👤 <span id="activeUserLabel"></span> (Change)
+        </span>
+      </div>
+      <div class="header-right">
+        <button id="installBtnHeader" class="install-btn-header" onclick="triggerInstall()">
+          📲 Install App
+        </button>
+        <input type="month" id="monthPicker" onchange="fetchMonthData()" />
+      </div>
+    </header>
+
+    <div class="container">
+      <div id="statusBanner">Syncing with Google Sheet...</div>
+
+      <!-- 3 TABS -->
+      <div class="tabs">
+        <button class="tab active" onclick="openTab('add', this)">1. Add Expenses</button>
+        <button class="tab" onclick="openTab('ceiling', this)">2. Spend Ceiling</button>
+        <button class="tab" onclick="openTab('report', this)">3. Spend Report</button>
+      </div>
+
+      <!-- TAB 1: ADD EXPENSES -->
+      <div id="tab-add">
+        <div class="card">
+          <h3>Add Expense • खर्च दर्ज करें</h3>
+          <div class="grid-2">
+            <div>
+              <label>Date • तारीख</label>
+              <input type="date" id="expDate" />
+            </div>
+            <div>
+              <label>Payment Mode • भुगतान</label>
+              <select id="expMode">
+                <option value="UPI">UPI</option>
+                <option value="Cash / नकद">Cash / नकद</option>
+                <option value="Debit Card">Debit Card</option>
+                <option value="Credit Card">Credit Card</option>
+                <option value="Net Banking">Net Banking</option>
+              </select>
+            </div>
+          </div>
+
+          <label>Expense Bucket (Kakeibo) • खर्च की श्रेणी</label>
+          <select id="expBucket">
+            <option value="Essentials / जरूरी खर्च">Essentials (Needs) • जरूरी खर्च</option>
+            <option value="Lifestyle / इच्छाएं">Lifestyle (Wants) • इच्छाएं</option>
+            <option value="Learning & Outings / सीखना और परिवार">Learning & Outings (Culture) • सीखना और परिवार</option>
+            <option value="Unexpected / अचानक खर्च">Unexpected • अचानक खर्च</option>
+          </select>
+
+          <label>Details • विवरण</label>
+          <input type="text" id="expDetails" placeholder="Vegetables, milk, electricity bill..." />
+
+          <label>Amount (₹) • राशि</label>
+          <input type="number" id="expAmount" placeholder="e.g. 500" inputmode="numeric" />
+
+          <button class="primary" onclick="saveExpense()">Save Expense • खर्च जोड़ें</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: SPEND CEILING -->
+      <div id="tab-ceiling" style="display:none;">
+        <div class="card">
+          <h3>Monthly Spend Ceiling • मासिक खर्च सीमा</h3>
+          <div class="metric-grid">
+            <div class="metric"><span>Income • आय</span><strong id="mIncome">₹0</strong></div>
+            <div class="metric"><span>Upfront Saving • बचत</span><strong id="mSaving">₹0</strong></div>
+            <div class="metric"><span>Spend Ceiling • सीमा</span><strong id="mCeiling">₹0</strong></div>
+          </div>
+
+          <div class="bar-bg"><div class="bar-fill" id="ceilingBar" style="width:0%"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.82rem; color:var(--muted);">
+            <span>Spent: <strong id="mSpent">₹0</strong></span>
+            <span>Remaining: <strong id="mRem">₹0</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Set Income & Increase Saving • बचत बढ़ाएं</h3>
+          <label>Income for Month (₹) • महीने की आय</label>
+          <input type="number" id="inIncome" oninput="recalcCeilingPreview()" />
+
+          <label>Upfront Saving (₹) • अग्रिम बचत (Default 20%)</label>
+          <input type="number" id="inSaving" oninput="recalcCeilingPreview()" />
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; background:var(--primary-soft); padding:10px; border-radius:9px;">
+            <span style="font-size:0.85rem; font-weight:600;">Option for Increase Saving:</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="secondary" onclick="boostSaving(500)">+₹500</button>
+              <button type="button" class="secondary" onclick="boostSaving(1000)">+₹1,000</button>
+            </div>
+          </div>
+
+          <p style="font-size:0.88rem; margin:12px 0 0; color:var(--primary-dark);">
+            Calculated Ceiling for Spend: <strong id="previewCeiling">₹0</strong>
+          </p>
+
+          <button class="primary" onclick="saveCeiling()">Save Budget Plan • योजना सहेजें</button>
+        </div>
+      </div>
+
+      <!-- TAB 3: SPEND REPORT -->
+      <div id="tab-report" style="display:none;">
+        <div class="card">
+          <h3>Summary vs Expense Budget • बजट सारांश</h3>
+          <div id="bucketSummary"></div>
+        </div>
+
+        <div class="card">
+          <h3>Member-wise Contribution • सदस्य अनुसार खर्च</h3>
+          <div id="memberSummary"></div>
+        </div>
+
+        <div class="card">
+          <h3>All Entries This Month • इस महीने का विवरण</h3>
+          <div id="expenseHistory"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // PASTE YOUR GOOGLE APPS SCRIPT WEB APP URL BELOW
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwaqxWROwsQZmMa2Dr84fn3IhyTI8SQtm11Ndw-Nl3yEvmpEdBoKtP9-wERgmzoiQ14/exec";
+
+  const USER_KEY = "gharelu_khata_user_v1";
+  const today = new Date().toISOString().slice(0, 10);
+
+  document.getElementById("monthPicker").value = today.slice(0, 7);
+  document.getElementById("expDate").value = today;
+
+  // --- PWA INSTALLATION & SERVICE WORKER ---
+  let deferredPrompt = null;
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  function showInstallButtons() {
+    if (isStandalone) return;
+    document.getElementById("installBtnHeader").style.display = "inline-flex";
+    document.getElementById("installBtnLogin").style.display = "block";
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstallButtons();
+  });
+
+  // Also show button on iOS Safari where beforeinstallprompt isn't fired
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (isIOS && !isStandalone) {
+    showInstallButtons();
+  }
+
+  async function triggerInstall() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        document.getElementById("installBtnHeader").style.display = "none";
+        document.getElementById("installBtnLogin").style.display = "none";
+      }
+      deferredPrompt = null;
+    } else if (isIOS) {
+      alert("To install on iPhone/iPad: tap the Share button (↑) at the bottom of Safari and select 'Add to Home Screen'.");
+    } else {
+      alert("Tap the browser menu (⋮) at the top right and select 'Install app' or 'Add to Home screen'.");
+    }
+  }
+
+  window.addEventListener('appinstalled', () => {
+    document.getElementById("installBtnHeader").style.display = "none";
+    document.getElementById("installBtnLogin").style.display = "none";
+    deferredPrompt = null;
+  });
+
+  // --- APP LOGIC ---
+  function init() {
+    const savedUser = localStorage.getItem(USER_KEY);
+    if (!savedUser) {
+      document.getElementById("loginScreen").style.display = "flex";
+      document.getElementById("appScreen").style.display = "none";
+    } else {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("appScreen").style.display = "block";
+      document.getElementById("activeUserLabel").textContent = savedUser;
+      fetchMonthData();
+    }
+  }
+
+  function selectUser(name) {
+    localStorage.setItem(USER_KEY, name);
+    init();
+  }
+
+  function switchUser() {
+    if (confirm("Switch logged-in family member? / क्या आप सदस्य बदलना चाहते हैं?")) {
+      localStorage.removeItem(USER_KEY);
+      init();
+    }
+  }
+
+  function openTab(tabName, btn) {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    btn.classList.add("active");
+    ["add", "ceiling", "report"].forEach(id => {
+      document.getElementById("tab-" + id).style.display = (id === tabName) ? "block" : "none";
+    });
+  }
+
+  function setLoading(show, msg = "Syncing with Google Sheet...") {
+    const b = document.getElementById("statusBanner");
+    b.textContent = msg;
+    b.style.display = show ? "block" : "none";
+  }
+
+  async function fetchMonthData() {
+    if (SCRIPT_URL.startsWith("PASTE_")) return;
+    setLoading(true);
+    const month = document.getElementById("monthPicker").value;
+    try {
+      const res = await fetch(`${SCRIPT_URL}?month=${encodeURIComponent(month)}`);
+      const data = await res.json();
+      renderData(data);
+    } catch (err) {
+      alert("Sync error: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function saveExpense() {
+    const amount = Number(document.getElementById("expAmount").value);
+    const details = document.getElementById("expDetails").value.trim();
+    if (!amount || amount <= 0) return alert("Please enter a valid amount / सही राशि दर्ज करें");
+
+    setLoading(true, "Saving expense...");
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "addExpense",
+          user: localStorage.getItem(USER_KEY),
+          date: document.getElementById("expDate").value,
+          bucket: document.getElementById("expBucket").value,
+          details: details || document.getElementById("expBucket").value,
+          paymentMode: document.getElementById("expMode").value,
+          amount: amount
+        })
+      });
+      const data = await res.json();
+      document.getElementById("expDetails").value = "";
+      document.getElementById("expAmount").value = "";
+      renderData(data);
+      alert("Saved! / खर्च दर्ज हो गया");
+    } catch (err) {
+      alert("Error saving: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function boostSaving(step) {
+    const cur = Number(document.getElementById("inSaving").value) || 0;
+    document.getElementById("inSaving").value = cur + step;
+    recalcCeilingPreview();
+  }
+
+  function recalcCeilingPreview() {
+    const inc = Number(document.getElementById("inIncome").value) || 0;
+    const sav = Number(document.getElementById("inSaving").value) || 0;
+    document.getElementById("previewCeiling").textContent = "₹" + Math.max(0, inc - sav).toLocaleString("en-IN");
+  }
+
+  async function saveCeiling() {
+    setLoading(true, "Updating Spend Ceiling...");
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "saveCeiling",
+          month: document.getElementById("monthPicker").value,
+          income: Number(document.getElementById("inIncome").value) || 0,
+          upfrontSaving: Number(document.getElementById("inSaving").value) || 0,
+          stepIncrease: 500
+        })
+      });
+      const data = await res.json();
+      renderData(data);
+      alert("Spend Ceiling Updated! / बजट अपडेट हो गया");
+    } catch (err) {
+      alert("Error updating: " + err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderData(data) {
+    const b = data.budget || {};
+    const exps = data.expenses || [];
+
+    document.getElementById("mIncome").textContent = "₹" + (b.income || 0).toLocaleString("en-IN");
+    document.getElementById("mSaving").textContent = "₹" + (b.upfrontSaving || 0).toLocaleString("en-IN");
+    document.getElementById("mCeiling").textContent = "₹" + (b.spendCeiling || 0).toLocaleString("en-IN");
+    document.getElementById("mSpent").textContent = "₹" + (b.totalSpent || 0).toLocaleString("en-IN");
+    document.getElementById("mRem").textContent = "₹" + (b.remaining || 0).toLocaleString("en-IN");
+
+    document.getElementById("inIncome").value = b.income || "";
+    document.getElementById("inSaving").value = b.upfrontSaving || (b.income ? Math.round(b.income * 0.2) : "");
+    recalcCeilingPreview();
+
+    const pct = b.spendCeiling > 0 ? Math.min(100, Math.round((b.totalSpent / b.spendCeiling) * 100)) : 0;
+    const bar = document.getElementById("ceilingBar");
+    bar.style.width = pct + "%";
+    bar.style.background = pct > 95 ? "var(--danger)" : pct > 75 ? "var(--amber)" : "var(--primary)";
+
+    const buckets = [
+      "Essentials / जरूरी खर्च",
+      "Lifestyle / इच्छाएं",
+      "Learning & Outings / सीखना और परिवार",
+      "Unexpected / अचानक खर्च"
+    ];
+    const bucketTotals = {};
+    buckets.forEach(k => bucketTotals[k] = 0);
+    const memberTotals = { "Rajani Kant": 0, "Shikha Tiwary": 0, "Saroj Kumari": 0 };
+
+    exps.forEach(e => {
+      bucketTotals[e.bucket] = (bucketTotals[e.bucket] || 0) + e.amount;
+      memberTotals[e.user] = (memberTotals[e.user] || 0) + e.amount;
+    });
+
+    const ceiling = b.spendCeiling || 0;
+    let bucketHtml = `
+      <div class="row" style="background:var(--primary-soft); padding:10px; border-radius:8px; margin-bottom:8px;">
+        <strong>Total Spent vs Spend Ceiling</strong>
+        <strong>₹${(b.totalSpent || 0).toLocaleString("en-IN")} / ₹${ceiling.toLocaleString("en-IN")}</strong>
+      </div>`;
+    Object.keys(bucketTotals).forEach(k => {
+      const share = ceiling > 0 ? Math.round((bucketTotals[k] / ceiling) * 100) : 0;
+      bucketHtml += `
+        <div class="row">
+          <div><strong>${k}</strong><br><small style="color:var(--muted)">${share}% of Spend Ceiling</small></div>
+          <strong>₹${bucketTotals[k].toLocaleString("en-IN")}</strong>
+        </div>`;
+    });
+    document.getElementById("bucketSummary").innerHTML = bucketHtml;
+
+    document.getElementById("memberSummary").innerHTML = Object.keys(memberTotals).map(m => `
+      <div class="row">
+        <span>${m}</span>
+        <strong>₹${memberTotals[m].toLocaleString("en-IN")}</strong>
+      </div>`).join("");
+
+    document.getElementById("expenseHistory").innerHTML = exps.length
+      ? exps.map(e => `
+          <div class="row">
+            <div>
+              <strong>${e.details}</strong><br>
+              <small style="color:var(--muted)">${e.date} • <span class="pill">${e.user}</span> • ${e.bucket} (${e.paymentMode})</small>
+            </div>
+            <strong>₹${e.amount.toLocaleString("en-IN")}</strong>
+          </div>`).join("")
+      : `<p style="color:var(--muted); font-size:0.9rem;">No expenses logged for this month yet.</p>`;
+  }
+
+  init();
+</script>
+</body>
+</html>
