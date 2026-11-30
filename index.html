@@ -50,7 +50,7 @@
       border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark);
     }
 
-    /* Install Buttons */
+    /* Install & Sync Buttons */
     .install-btn-header {
       background: #ffffff; color: var(--primary-dark); border: none;
       padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;
@@ -175,7 +175,10 @@
         <button id="installBtnHeader" class="install-btn-header" onclick="triggerInstall()">
           📲 Install App
         </button>
-        <input type="month" id="monthPicker" onchange="fetchMonthData()" />
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button type="button" onclick="fetchMonthData()" style="background:rgba(255,255,255,0.2); border:none; color:white; border-radius:8px; padding:5px 8px; cursor:pointer; font-weight:700;" title="Refresh">↻</button>
+          <input type="month" id="monthPicker" onchange="fetchMonthData()" />
+        </div>
       </div>
     </header>
 
@@ -306,7 +309,7 @@
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then(reg => reg.update()).catch(() => {});
     });
   }
 
@@ -323,9 +326,7 @@
   });
 
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if (isIOS && !isStandalone) {
-    showInstallButtons();
-  }
+  if (isIOS && !isStandalone) showInstallButtons();
 
   async function triggerInstall() {
     if (deferredPrompt) {
@@ -389,16 +390,33 @@
     b.style.display = show ? "block" : "none";
   }
 
-  async function fetchMonthData() {
-    if (SCRIPT_URL.startsWith("PASTE_")) return;
-    setLoading(true);
-    const month = document.getElementById("monthPicker").value;
+  async function apiCall(params) {
+    if (SCRIPT_URL.startsWith("PASTE_")) {
+      alert("Please paste your Google Apps Script URL into SCRIPT_URL inside index.html.");
+      return null;
+    }
+    const qs = new URLSearchParams({ ...params, t: Date.now() }).toString();
+    const res = await fetch(`${SCRIPT_URL}?${qs}`, {
+      method: "GET",
+      redirect: "follow",
+      cache: "no-store"
+    });
+    const text = await res.text();
     try {
-      const res = await fetch(`${SCRIPT_URL}?month=${encodeURIComponent(month)}&t=${Date.now()}`, {
-        cache: "no-store"
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error("Invalid response from Google Script. Check Web App access is set to 'Anyone'.");
+    }
+  }
+
+  async function fetchMonthData() {
+    setLoading(true);
+    try {
+      const data = await apiCall({
+        action: "get",
+        month: document.getElementById("monthPicker").value
       });
-      const data = await res.json();
-      renderData(data);
+      if (data) renderData(data);
     } catch (err) {
       alert("Sync error: " + err.message);
     } finally {
@@ -413,23 +431,21 @@
 
     setLoading(true, "Saving expense...");
     try {
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "addExpense",
-          user: localStorage.getItem(USER_KEY),
-          date: document.getElementById("expDate").value,
-          bucket: document.getElementById("expBucket").value,
-          details: details || document.getElementById("expBucket").value,
-          paymentMode: document.getElementById("expMode").value,
-          amount: amount
-        })
+      const data = await apiCall({
+        action: "addExpense",
+        user: localStorage.getItem(USER_KEY),
+        date: document.getElementById("expDate").value,
+        bucket: document.getElementById("expBucket").value,
+        details: details || document.getElementById("expBucket").value,
+        paymentMode: document.getElementById("expMode").value,
+        amount: amount
       });
-      const data = await res.json();
-      document.getElementById("expDetails").value = "";
-      document.getElementById("expAmount").value = "";
-      renderData(data);
-      alert("Saved! / खर्च दर्ज हो गया");
+      if (data) {
+        document.getElementById("expDetails").value = "";
+        document.getElementById("expAmount").value = "";
+        renderData(data);
+        alert("Saved! / खर्च दर्ज हो गया");
+      }
     } catch (err) {
       alert("Error saving: " + err.message);
     } finally {
@@ -452,19 +468,17 @@
   async function saveCeiling() {
     setLoading(true, "Updating Spend Ceiling...");
     try {
-      const res = await fetch(SCRIPT_URL, {
-        method: "POST",
-        body: JSON.stringify({
-          action: "saveCeiling",
-          month: document.getElementById("monthPicker").value,
-          income: Number(document.getElementById("inIncome").value) || 0,
-          upfrontSaving: Number(document.getElementById("inSaving").value) || 0,
-          stepIncrease: 500
-        })
+      const data = await apiCall({
+        action: "saveCeiling",
+        month: document.getElementById("monthPicker").value,
+        income: Number(document.getElementById("inIncome").value) || 0,
+        upfrontSaving: Number(document.getElementById("inSaving").value) || 0,
+        stepIncrease: 500
       });
-      const data = await res.json();
-      renderData(data);
-      alert("Spend Ceiling Updated! / बजट अपडेट हो गया");
+      if (data) {
+        renderData(data);
+        alert("Spend Ceiling Updated! / बजट अपडेट हो गया");
+      }
     } catch (err) {
       alert("Error updating: " + err.message);
     } finally {
@@ -473,6 +487,10 @@
   }
 
   function renderData(data) {
+    if (data.error) {
+      alert("Script Error: " + data.error);
+      return;
+    }
     const b = data.budget || {};
     const exps = data.expenses || [];
 
