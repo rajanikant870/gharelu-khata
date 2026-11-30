@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gharelu-khata-v2';
+const CACHE_NAME = 'gharelu-khata-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -24,7 +24,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.url.includes('script.google.com')) {
+  if (event.request.url.includes('script.google.com') || event.request.url.includes('googleusercontent.com')) {
     return;
   }
   event.respondWith(

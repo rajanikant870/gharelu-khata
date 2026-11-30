@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Gharelu Khata" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <title>Gharelu Khata (घरेलू खाता)</title>
   <style>
     :root {
@@ -49,7 +50,7 @@
       border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark);
     }
 
-    /* Install Button Styles */
+    /* Install Buttons */
     .install-btn-header {
       background: #ffffff; color: var(--primary-dark); border: none;
       padding: 6px 10px; border-radius: 8px; font-size: 0.78rem;
@@ -293,10 +294,11 @@
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwaqxWROwsQZmMa2Dr84fn3IhyTI8SQtm11Ndw-Nl3yEvmpEdBoKtP9-wERgmzoiQ14/exec";
 
   const USER_KEY = "gharelu_khata_user_v1";
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const localYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-  document.getElementById("monthPicker").value = today.slice(0, 7);
-  document.getElementById("expDate").value = today;
+  document.getElementById("monthPicker").value = localYMD.slice(0, 7);
+  document.getElementById("expDate").value = localYMD;
 
   // --- PWA INSTALLATION & SERVICE WORKER ---
   let deferredPrompt = null;
@@ -320,7 +322,6 @@
     showInstallButtons();
   });
 
-  // Also show button on iOS Safari where beforeinstallprompt isn't fired
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (isIOS && !isStandalone) {
     showInstallButtons();
@@ -338,7 +339,7 @@
     } else if (isIOS) {
       alert("To install on iPhone/iPad: tap the Share button (↑) at the bottom of Safari and select 'Add to Home Screen'.");
     } else {
-      alert("Tap the browser menu (⋮) at the top right and select 'Install app' or 'Add to Home screen'.");
+      alert("Tap the browser menu (⋮) at the top right and select 'Install app'.");
     }
   }
 
@@ -393,7 +394,9 @@
     setLoading(true);
     const month = document.getElementById("monthPicker").value;
     try {
-      const res = await fetch(`${SCRIPT_URL}?month=${encodeURIComponent(month)}`);
+      const res = await fetch(`${SCRIPT_URL}?month=${encodeURIComponent(month)}&t=${Date.now()}`, {
+        cache: "no-store"
+      });
       const data = await res.json();
       renderData(data);
     } catch (err) {
